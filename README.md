@@ -1,1 +1,1 @@
-![Banner 1](iamg/2.jpg)
+![Banner 1](imag/2.jpg)
