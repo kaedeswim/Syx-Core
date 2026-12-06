@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SyxCore Panel</title>
+<style>
+:root{--bg:#0b0d12;--card:#141821;--line:#232a38;--tx:#e6e9f0;--mut:#8b94a7;--ac:#7c5cff;--ok:#2ecc71;--bad:#ff5c6c;--warn:#f5b941}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header b{font-size:16px}header .sp{flex:1}.pill{background:var(--card);border:1px solid var(--line);padding:3px 10px;border-radius:99px;color:var(--mut);font-size:12px}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;color:var(--mut);padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;font:inherit}
+nav button.on{background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line)}
+main{padding:16px;max-width:1200px;margin:auto}.tab{display:none}.tab.on{display:block}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h3{margin:0 0 8px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.big{font-size:28px;font-weight:700}canvas{width:100%;height:110px;display:block}
+input,select,textarea,button.b{background:#0f131b;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:8px 10px;font:inherit}
+textarea{width:100%;min-height:90px}input{min-width:0}
+button.b{cursor:pointer;background:var(--ac);border-color:var(--ac)}button.b.g{background:#0f131b;border-color:var(--line)}button.b.r{background:var(--bad);border-color:var(--bad)}button.b.ok{background:var(--ok);border-color:var(--ok);color:#06210f}
+button.b:hover{filter:brightness(1.15)}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:12px}
+tr.click{cursor:pointer}tr.click:hover{background:#0f131b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.mut{color:var(--mut)}
+#log,#chat{height:55vh;overflow:auto;background:#07090d;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+.err{color:var(--bad)}.wrn{color:var(--warn)}
+#drawer{position:fixed;top:0;right:-560px;width:min(540px,100%);height:100%;background:var(--card);border-left:1px solid var(--line);z-index:9;transition:right .2s;overflow:auto;padding:16px}
+#drawer.on{right:0}.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:#0f131b;border:1px solid var(--line);font-size:12px;margin:2px}
+.bad{color:var(--bad)}.good{color:var(--ok)}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:20}
+.two{display:grid;grid-template-columns:260px 1fr;gap:12px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.rk{padding:8px 10px;border-radius:8px;cursor:pointer}.rk:hover,.rk.on{background:#0f131b}
+</style></head><body>
+<header><b>⚡ SyxCore</b><span class="pill" id="srv">…</span><span class="pill" id="who"></span><span class="sp"></span><span class="pill" id="live">● desconectado</span></header>
+<nav id="nav"></nav>
+<main>
+<section class="tab" id="t-dash"><div class="grid">
+<div class="card"><h3>TPS</h3><div class="big" id="vTps">-</div><canvas id="cTps"></canvas></div>
+<div class="card"><h3>Memoria (MB)</h3><div class="big" id="vMem">-</div><canvas id="cMem"></canvas></div>
+<div class="card"><h3>Jugadores</h3><div class="big" id="vPl">-</div><canvas id="cPl"></canvas></div>
+<div class="card"><h3>Actividad del staff</h3><div class="big" id="vSt">-</div><canvas id="cSt"></canvas></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Eventos recientes</h3><div id="feed" class="mut"></div></div></section>
+
+<section class="tab" id="t-players"><div class="row"><input id="pq" placeholder="Nombre de jugador (online u offline)"><button class="b" onclick="openP($('pq').value)">Ver info</button></div>
+<div class="card"><table><thead><tr><th>Jugador</th><th>Rango</th><th>Mundo</th><th>Vida</th></tr></thead><tbody id="plist"></tbody></table></div></section>
+
+<section class="tab" id="t-chat"><div class="row"><input id="chq" placeholder="Buscar en el historial del chat…" style="flex:1" onkeydown="if(event.key==='Enter')chatSearch()"><input id="chn" placeholder="Jugador (opcional)" style="width:150px"><button class="b g" onclick="chatSearch()">Buscar</button><button class="b g" onclick="$('chres').innerHTML=''">Limpiar</button></div><div id="chres" class="card" style="display:none;margin-bottom:10px;max-height:220px;overflow:auto"></div><div id="chat"></div><div class="row"><input id="cin" style="flex:1" placeholder="Escribir en el chat del servidor…" onkeydown="if(event.key==='Enter')sendChat()"><button class="b" onclick="sendChat()">Enviar</button></div></section>
+
+<section class="tab" id="t-console"><div class="row"><select id="cf" onchange="renderLog()"><option value="">Todo</option><option value="err">Errores</option><option value="wrn">Avisos+Errores</option></select><input id="cs" placeholder="Buscar…" oninput="renderLog()"></div><div id="log"></div>
+<div class="row"><input id="cmd" style="flex:1" placeholder="Comando (sin /)" onkeydown="if(event.key==='Enter')sendCmd()"><button class="b" onclick="sendCmd()">Ejecutar</button></div></section>
+
+<section class="tab" id="t-ranks"><div class="two"><div class="card"><div class="row"><button class="b" onclick="newRank()">+ Nuevo rango</button></div><div id="rlist"></div></div>
+<div class="card" id="redit"><span class="mut">Selecciona un rango</span></div></div></section>
+
+<section class="tab" id="t-tickets"><div class="row"><select id="tf" onchange="loadTickets()"><option value="OPEN">Abiertos</option><option value="">Todos</option><option value="ACCEPTED">Aceptados</option><option value="DENIED">Rechazados</option></select></div><div id="tlist"></div></section>
+
+<section class="tab" id="t-bans"><div class="card"><table><thead><tr><th>Jugador</th><th>Razón</th><th>Por</th><th>Expira</th><th></th></tr></thead><tbody id="blist"></tbody></table></div></section>
+
+<section class="tab" id="t-blocks"><div class="row"><input id="bp" placeholder="Jugador"><select id="ba"><option value="">Todas</option><option>BREAK</option><option>PLACE</option><option>OPEN</option><option>KILL</option></select><input id="bh" type="number" placeholder="Últimas horas" style="width:130px"><button class="b" onclick="loadBlocks()">Buscar</button></div>
+<div class="card"><table><thead><tr><th>Hace</th><th>Jugador</th><th>Acción</th><th>Detalle</th><th>Posición</th></tr></thead><tbody id="blk"></tbody></table></div></section>
+
+<section class="tab" id="t-network"><div class="grid">
+<div class="card"><h3>Servidores de la network</h3><div id="peers" class="mut">Cargando…</div></div>
+<div class="card"><h3>Whitelist de la network</h3><div class="row"><span id="wls"></span><button class="b ok" onclick="wl('on')">Activar</button><button class="b r" onclick="wl('off')">Desactivar</button></div><div class="row"><input id="wln" placeholder="Jugador" style="flex:1"><button class="b g" onclick="wl('add')">Añadir</button><button class="b g" onclick="wl('remove')">Quitar</button></div><div id="wll" class="mut"></div></div>
+<div class="card"><h3>Backups</h3><div class="row"><button class="b" onclick="bk()">Crear backup ahora</button></div><div id="bkl"></div></div></div>
+<div class="card" style="margin-top:12px"><h3>Auditoría (acciones del staff)</h3><table><thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Detalle</th></tr></thead><tbody id="aud"></tbody></table></div></section>
+
+<section class="tab" id="t-replays"><div class="card"><p class="mut">Para verlo en el juego: <code>/replay play &lt;id&gt; [velocidad]</code> (por defecto 0.25x, cámara lenta).</p><table><thead><tr><th>ID</th><th>Jugador</th><th>Guardado por</th><th>Motivo</th><th>Fecha</th></tr></thead><tbody id="rep"></tbody></table></div></section>
+</main>
+<div id="drawer"></div><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ST=null,RANKS=[],LOG=[],H={t:[],tps:[],mem:[],players:[],staff:[]},curRank=null;
+function toast(m,bad){const t=$('toast');t.textContent=m;t.style.borderColor=bad?'var(--bad)':'var(--ok)';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3000)}
+async function api(p,d){const o=d?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(d)}:{};const r=await fetch(p,o);let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){toast(j.error||('Error '+r.status),true);throw new Error(j.error||r.status)}return j}
+async function act(p,d,msg){try{const j=await api(p,d);if(j&&j.pending){toast(j.message||'Pendiente de verificación',true)}else toast(msg||'Listo');return true}catch(e){return false}}
+// tabs
+const TABS=[['dash','Dashboard'],['players','Jugadores'],['chat','Chat'],['console','Consola'],['ranks','Rangos'],['tickets','Tickets'],['bans','Bans'],['blocks','Inspector'],['replays','Replays'],['network','Network']];
+$('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
+function show(t){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));location.hash=t;
+ if(t==='ranks')loadRanks();if(t==='tickets')loadTickets();if(t==='bans')loadBans();if(t==='replays')loadReplays();if(t==='network')loadNetwork();if(t==='blocks')loadBlocks();if(t==='console'){renderLog()}}
+// charts
+function line(id,data,color,max){const c=$(id),x=c.getContext('2d'),w=c.width=c.clientWidth*2,h=c.height=220;x.clearRect(0,0,w,h);if(data.length<2)return;
+ const m=max||Math.max(1,...data)*1.15;x.strokeStyle=color;x.lineWidth=3;x.beginPath();data.forEach((v,i)=>{const px=i/(data.length-1)*w,py=h-4-(v/m)*(h-8);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ x.lineTo(w,h);x.lineTo(0,h);x.closePath();x.fillStyle=color+'22';x.fill()}
+function charts(){line('cTps',H.tps,'#2ecc71',20);line('cMem',H.mem,'#7c5cff');line('cPl',H.players,'#4facfe');line('cSt',H.staff,'#f5b941');
+ const l=a=>a.length?a[a.length-1]:'-';$('vTps').textContent=l(H.tps);$('vMem').textContent=l(H.mem)+(ST?' / '+ST.memMax:'');$('vPl').textContent=ST?ST.online+' / '+ST.max:l(H.players);$('vSt').textContent=l(H.staff)}
+// state
+async function loadState(){ST=await api('/api/state');$('srv').textContent=ST.server+' · '+ST.version.split(' ')[0];$('who').textContent=ST.user+' ('+ST.role+')';
+ $('plist').innerHTML=ST.players.map(p=>`<tr class="click" onclick="openP('${esc(p.name)}')"><td><img src="https://mc-heads.net/avatar/${esc(p.name)}/20" width="20" style="vertical-align:middle;border-radius:4px"> ${esc(p.name)}</td><td><span class="tag">${esc(p.rank)}</span></td><td>${esc(p.world)}</td><td>${p.health}</td></tr>`).join('');charts()}
+async function loadStats(){H=await api('/api/stats');charts()}
+// SSE
+function feed(t){const f=$('feed');f.innerHTML=`<div>${new Date().toLocaleTimeString()} — ${esc(t)}</div>`+f.innerHTML;if(f.children.length>30)f.lastChild.remove()}
+function chatLine(m){const c=$('chat');const near=c.scrollTop+c.clientHeight>c.scrollHeight-40;c.insertAdjacentHTML('beforeend',`<div><span class="mut">${new Date(m.t||Date.now()).toLocaleTimeString()}</span> <b>${esc(m.name)}</b>: ${esc(m.msg)}</div>`);if(near)c.scrollTop=c.scrollHeight}
+function connect(){const es=new EventSource('/api/stream');es.onopen=()=>{$('live').textContent='● en vivo';$('live').style.color='var(--ok)'};
+ es.onerror=()=>{$('live').textContent='● reconectando';$('live').style.color='var(--bad)'};
+ es.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.type==='chat')chatLine(m);
+  else if(m.type==='console'){LOG.push(...m.lines);if(LOG.length>800)LOG=LOG.slice(-800);if($('t-console').classList.contains('on'))renderLog()}
+  else if(m.type==='stats'){['tps','mem','players','staff'].forEach(k=>{H[k].push(m[k]);if(H[k].length>180)H[k].shift()});charts()}
+  else if(m.type==='join'||m.type==='quit'){feed((m.type==='join'?'+ ':'- ')+m.name);loadState()}
+  else if(m.type==='action'){feed(m.text)}
+  else if(m.type==='ticket'){feed('🎫 '+m.text);toast('🎫 '+m.text);notify('SyxCore',m.text);if($('t-tickets').classList.contains('on'))loadTickets()}}}
+// notifications
+function notify(t,b){try{if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b})}catch(e){}}
+try{if('Notification' in window&&Notification.permission==='default')document.addEventListener('click',()=>Notification.requestPermission(),{once:true})}catch(e){}
+// chat search
+async function chatSearch(){const l=await api('/api/chatsearch?'+new URLSearchParams({q:val('chq'),name:val('chn'),limit:150}));const b=$('chres');b.style.display='block';b.innerHTML=l.map(m=>`<div><span class="mut">${new Date(+m.t).toLocaleString()}</span> <b>${esc(m.name)}</b>: ${esc(m.msg)}</div>`).join('')||'<span class="mut">Sin resultados</span>'}
+// console
+function cls(l){return /ERROR|Exception|SEVERE|FATAL/.test(l)?'err':/WARN/.test(l)?'wrn':''}
+function renderLog(){const f=$('cf').value,s=$('cs').value.toLowerCase();const el=$('log');const near=el.scrollTop+el.clientHeight>el.scrollHeight-40;
+ el.innerHTML=LOG.filter(l=>(!f||(f==='err'?cls(l)==='err':cls(l)))&&(!s||l.toLowerCase().includes(s))).slice(-500).map(l=>`<div class="${cls(l)}">${esc(l)}</div>`).join('');if(near||!el.dataset.i){el.scrollTop=el.scrollHeight;el.dataset.i=1}}
+async function sendCmd(){const c=$('cmd').value.trim();if(!c)return;if(await act('/api/command',{cmd:c},'Comando enviado'))$('cmd').value=''}
+async function sendChat(){const c=$('cin').value.trim();if(!c)return;if(await act('/api/chat',{msg:c},'Enviado'))$('cin').value=''}
+// player drawer
+async function openP(n){n=(n||'').trim();if(!n)return;const p=await api('/api/player?name='+encodeURIComponent(n));const d=$('drawer');if(!RANKS.length)RANKS=await api('/api/ranks');
+ const ago=t=>t>0?new Date(t).toLocaleString():'-';
+ d.innerHTML=`<div class="row"><img src="https://mc-heads.net/avatar/${esc(p.name)}/48" width="48" style="border-radius:8px"><div><h2 style="margin:0">${esc(p.name)}</h2><span class="mut">${p.uuid}</span></div><span style="flex:1"></span><button class="b g" onclick="$('drawer').classList.remove('on')">✕</button></div>
+ <p>${p.online?'<span class="good">● Online</span>':'<span class="mut">● Offline</span>'} · Rango <span class="tag">${esc(p.rank)}</span>${p.rankExpires?' hasta '+ago(p.rankExpires):''}</p>
+ <p class="mut">Primera vez: ${ago(p.firstPlayed)} · Última: ${ago(p.lastPlayed)}${p.ip?' · IP: '+esc(p.ip):''}</p>
+ ${p.online?`<p class="mut">${esc(p.world)} ${p.x},${p.y},${p.z} · ❤ ${p.health} · nivel ${p.level} · ${p.gamemode}</p>`:''}
+ ${p.ban?`<p class="bad">BANEADO: ${esc(p.ban.reason)} (por ${esc(p.ban.by)}, expira ${p.ban.expires?ago(p.ban.expires):'nunca'})</p>`:''}
+ ${p.alts.length?`<p>Alts: ${p.alts.map(a=>`<span class="tag" style="cursor:pointer" onclick="openP('${esc(a)}')">${esc(a)}</span>`).join('')}</p>`:''}
+ ${p.temp.length?`<p>Permisos temporales: ${p.temp.map(esc).join(', ')}</p>`:''}
+ <h3>Sancionar</h3><div class="row"><input id="dr" placeholder="Razón" style="flex:1"><input id="dd" value="perm" style="width:80px" title="perm, 7d, 12h"></div>
+ <div class="row"><button class="b r" onclick="doBan('${esc(p.name)}')">Ban</button>${p.ban?`<button class="b ok" onclick="doUnban('${esc(p.name)}')">Unban</button>`:''}<button class="b g" onclick="doKick('${esc(p.name)}')">Kick</button><button class="b g" onclick="doReplay('${esc(p.name)}')">💾 Guardar replay</button></div>
+ <h3>Rango</h3><div class="row"><select id="drk">${RANKS.map(r=>`<option>${esc(r.name)}</option>`).join('')}</select><input id="drd" value="perm" style="width:80px"><button class="b" onclick="doRank('${esc(p.name)}')">Asignar</button><button class="b g" onclick="doRankRm('${esc(p.name)}')">Quitar</button></div>
+ <div class="row"><input id="dpn" placeholder="permiso temporal" style="flex:1"><input id="dpd" value="1h" style="width:80px"><button class="b g" onclick="doTemp('${esc(p.name)}')">Dar</button></div>
+ <h3>Sanciones y chat</h3><div id="dsan" class="mut">Cargando…</div>
+ <div class="row"><input id="dwp" value="1" type="number" style="width:60px" title="puntos"><button class="b g" onclick="doWarn('${esc(p.name)}')">⚠ Warn</button><button class="b g" onclick="doMute('${esc(p.name)}')">🔇 Mute</button><button class="b g" onclick="doUnmute('${esc(p.name)}')">Unmute</button></div>
+ <div class="row"><input id="dnk" placeholder="Nick" style="flex:1"><input id="dtg" placeholder="Tag personal" style="flex:1"><button class="b g" onclick="doIdent('${esc(p.name)}')">Identidad</button></div>
+ <div class="row"><button class="b g" onclick="showTL('${esc(p.name)}')">🕑 Línea de tiempo</button></div><div id="dtl"></div>
+ <h3>Muertes · Rollback</h3>${p.deaths.length?`<table>${p.deaths.map(x=>`<tr><td>${new Date(+x.id).toLocaleString()}<br><span class="mut">${esc(x.cause)} · ${esc(x.world)} ${x.x},${x.y},${x.z} · ${x.count} ítems</span><br><span class="mut" style="font-size:11px">${x.items.slice(0,12).map(esc).join(', ')}${x.items.length>12?'…':''}</span></td><td><button class="b ok" onclick="doRollback('${esc(p.name)}','${x.id}')">Restaurar</button></td></tr>`).join('')}</table>`:'<p class="mut">Sin muertes guardadas.</p>'}
+ <h3>Actividad reciente (inspector)</h3>${p.blocks.length?`<table>${p.blocks.map(b=>`<tr><td>${ago(b.t)}</td><td>${esc(b.action)} ${esc(b.detail)}</td><td class="mut">${b.x},${b.y},${b.z}</td></tr>`).join('')}</table>`:'<p class="mut">Nada.</p>'}`;
+ d.classList.add('on');loadSan(p.name)}
+const val=id=>$(id).value.trim();
+async function doBan(n){if(await act('/api/ban',{name:n,reason:val('dr'),duration:val('dd')},'Baneado'))openP(n)}
+async function doUnban(n){if(await act('/api/unban',{name:n},'Desbaneado'))openP(n)}
+async function doKick(n){await act('/api/kick',{name:n,reason:val('dr')},'Expulsado')}
+async function doReplay(n){try{const r=await api('/api/replay/save',{name:n,reason:val('dr')});toast('Replay '+r.id+' guardado')}catch(e){}}
+async function doRank(n){if(await act('/api/rank/set',{name:n,rank:val('drk'),duration:val('drd')},'Rango actualizado'))openP(n)}
+async function doRankRm(n){if(await act('/api/rank/remove',{name:n},'Rango quitado'))openP(n)}
+async function doTemp(n){if(await act('/api/perm/temp',{name:n,node:val('dpn'),duration:val('dpd')},'Permiso temporal añadido'))openP(n)}
+async function doRollback(n,id){if(!confirm('¿Restaurar este inventario? Reemplaza el actual.'))return;try{const r=await api('/api/rollback',{name:n,id});toast(r.mode==='online'?'Inventario restaurado':'Se aplicará cuando entre')}catch(e){}}
+async function loadSan(n){try{const s=await api('/api/sanctions?name='+encodeURIComponent(n));$('dsan').innerHTML=`Puntos de warn activos: <b>${s.points}</b>${s.mute?` · <span class="bad">Silenciado: ${esc(s.mute.reason)}</span>`:''}`+(s.history.length?`<table>${s.history.slice(0,8).map(h=>`<tr><td>${new Date(+h.t).toLocaleDateString()}</td><td><span class="tag">${esc(h.type)}</span></td><td>${esc(h.by)}</td><td class="mut">${esc(h.detail)}</td></tr>`).join('')}</table>`:'<div class="mut">Sin historial.</div>')}catch(e){}}
+async function doWarn(n){if(await act('/api/warn',{name:n,points:val('dwp'),reason:val('dr')||'Sin razón'},'Warn aplicado'))loadSan(n)}
+async function doMute(n){if(await act('/api/mute',{name:n,duration:val('dd'),reason:val('dr')},'Silenciado'))loadSan(n)}
+async function doUnmute(n){if(await act('/api/unmute',{name:n},'Unmute'))loadSan(n)}
+async function doIdent(n){await act('/api/identity',{name:n,nick:val('dnk'),tag:val('dtg')},'Identidad actualizada')}
+async function showTL(n){const l=await api('/api/timeline?name='+encodeURIComponent(n));$('dtl').innerHTML=`<table>${l.map(x=>`<tr><td class="mut" style="white-space:nowrap">${new Date(x.t).toLocaleString()}</td><td><span class="tag">${esc(x.k)}</span></td><td>${esc(x.x)}</td></tr>`).join('')}</table>`||'<span class="mut">Nada.</span>'}
+// network tab
+async function loadNetwork(){
+ try{const p=await api('/api/peers');$('peers').innerHTML=(p.length?p.map(x=>`<div>${x.ok?'<span class="good">●</span>':'<span class="bad">●</span>'} <b>${esc(x.info?x.info.server:x.url)}</b> <span class="mut">${x.ok?x.info.online+'/'+x.info.max+' jugadores · '+x.info.tps+' TPS':'sin respuesta'}</span> <a href="${esc(x.url)}" target="_blank">abrir panel</a></div>`).join(''):'<span class="mut">Sin peers. Configura network.peers y network.secret en config.yml.</span>')}catch(e){$('peers').textContent='Solo el dueño puede ver esto'}
+ try{const w=await api('/api/wl');$('wls').innerHTML=w.enabled?'<span class="good">ACTIVADA</span>':'<span class="mut">desactivada</span>';$('wll').textContent=w.names.join(', ')||'(vacía)'}catch(e){}
+ try{const b=await api('/api/backups');$('bkl').innerHTML=b.map(x=>`<div class="row"><code>${x}</code><button class="b g" onclick="bkRestore('${x}')">Restaurar</button></div>`).join('')||'<span class="mut">Sin backups</span>'}catch(e){}
+ try{const a=await api('/api/audit');$('aud').innerHTML=a.map(x=>`<tr><td class="mut" style="white-space:nowrap">${new Date(x.t).toLocaleString()}</td><td>${esc(x.who)}</td><td><span class="tag">${esc(x.action)}</span></td><td>${esc(x.detail)}</td></tr>`).join('')}catch(e){}}
+async function wl(a){if(await act('/api/wl',{action:a,name:val('wln')},'Whitelist actualizada'))loadNetwork()}
+async function bk(){if(await act('/api/backup/create',{},'Backup creado'))loadNetwork()}
+async function bkRestore(n){if(confirm('¿Restaurar el backup '+n+'? Reemplaza rangos, bans, tickets, sanciones y config actuales.')&&await act('/api/backup/restore',{name:n},'Backup restaurado'))loadNetwork()}
+// ranks
+function grad(t,cols){const n=t.length;return [...t].map((ch,i)=>{const k=n<2?0:i/(n-1),p=k*(cols.length-1),a=Math.min(Math.floor(p),cols.length-2),f=p-a,c1=cols[a],c2=cols[a+1];
+ const mix=j=>Math.round(parseInt(c1.substr(1+j*2,2),16)*(1-f)+parseInt(c2.substr(1+j*2,2),16)*f);return `<span style="color:rgb(${mix(0)},${mix(1)},${mix(2)})">${esc(ch)}</span>`}).join('')}
+const MC={0:'#000',1:'#00a',2:'#0a0',3:'#0aa',4:'#a00',5:'#a0a',6:'#fa0',7:'#aaa',8:'#555',9:'#55f',a:'#5f5',b:'#5ff',c:'#f55',d:'#f5f',e:'#ff5',f:'#fff'};
+function amp(t){let col='#ddd',out='';t=t.replace(/<#([0-9a-fA-F]{6})>/g,'&#$1;');const re=/&(#[0-9a-fA-F]{6});?|&([0-9a-f])|([^&]+|&)/g;let m;while((m=re.exec(t))){if(m[1])col=m[1];else if(m[2])col=MC[m[2]];else out+=`<span style="color:${col}">${esc(m[3])}</span>`}return out}
+function mm(s){let out='',last=0,m;const re=/<gradient:([#0-9a-fA-F:]+)>(.*?)<\/gradient>/g;while((m=re.exec(s))){out+=amp(s.slice(last,m.index))+grad(m[2],m[1].split(':'));last=re.lastIndex}return out+amp(s.slice(last))}
+async function loadRanks(){RANKS=await api('/api/ranks');$('rlist').innerHTML=RANKS.map(r=>`<div class="rk ${curRank===r.name?'on':''}" onclick="editRank('${esc(r.name)}')">${mm(r.prefix)}<b>${esc(r.name)}</b> <span class="mut">· ${r.weight}</span></div>`).join('');if(curRank)editRank(curRank,1)}
+function newRank(){curRank=null;$('redit').innerHTML=rform({name:'',prefix:'&7[Nuevo] ',suffix:'',weight:1,default:false,perms:[],inherits:[]},true)}
+function editRank(n,silent){curRank=n;const r=RANKS.find(x=>x.name===n);if(!r)return;$('redit').innerHTML=rform(r,false);if(!silent)document.querySelectorAll('.rk').forEach(e=>e.classList.toggle('on',e.textContent.includes(n)))}
+function rform(r,isNew){return `<h3>${isNew?'Nuevo rango':'Editar '+esc(r.name)}</h3><div class="row"><input id="rn" placeholder="nombre" value="${esc(r.name)}" ${isNew?'':'readonly'}><input id="rw" type="number" value="${r.weight}" style="width:90px" title="peso (orden en el Tab)"><label><input type="checkbox" id="rd" ${r.default?'checked':''}> por defecto</label></div>
+ <div class="row"><input id="rp" style="flex:1" value="${esc(r.prefix)}" oninput="prev()" placeholder="Prefijo: &c, &#ff0000, &lt;gradient:#ff0000:#0000ff&gt;Texto&lt;/gradient&gt;"></div>
+ <div class="row"><input id="rs" style="flex:1" value="${esc(r.suffix)}" placeholder="Sufijo"></div>
+ <p>Vista previa: <span id="rpv"></span></p>
+ <label class="mut">Hereda de (separados por coma)</label><input id="ri" style="width:100%" value="${esc(r.inherits.join(', '))}">
+ <label class="mut">Servidores o grupos donde aplica (vacío = todos)</label><input id="rsv" style="width:100%" value="${esc((r.servers||[]).join(', '))}">
+ <label class="mut">Permisos (uno por línea; -nodo para negar)</label><textarea id="rpm">${esc(r.perms.join('\n'))}</textarea>
+ <div class="row"><button class="b ok" onclick="saveRank()">Guardar y sincronizar</button>${isNew?'':`<button class="b r" onclick="delRank('${esc(r.name)}')">Eliminar</button>`}</div>`}
+function prev(){$('rpv').innerHTML=mm($('rp').value)+'<b style="color:#ddd">Nombre</b>'}
+document.addEventListener('input',e=>{if(e.target.id==='rp')prev()});
+async function saveRank(){const n=val('rn');if(await act('/api/rank/save',{name:n,prefix:$('rp').value,suffix:$('rs').value,weight:val('rw'),default:$('rd').checked,perms:$('rpm').value,inherits:val('ri'),servers:val('rsv')},'Rango guardado')){curRank=n;loadRanks()}}
+async function delRank(n){if(confirm('¿Eliminar '+n+'?')&&await act('/api/rank/delete',{name:n},'Eliminado')){curRank=null;$('redit').innerHTML='';loadRanks()}}
+// tickets
+async function loadTickets(){const l=await api('/api/tickets?status='+$('tf').value);$('tlist').innerHTML=l.map(t=>`<div class="card" style="margin-bottom:10px"><div class="row"><b>#${t.id}</b><span class="tag">${t.type}</span><span class="tag">${t.status}</span><span class="tag">${esc(t.source)}</span><a href="#" onclick="openP('${esc(t.player)}');return false">${esc(t.player)}</a><span class="mut">${new Date(t.created).toLocaleString()}</span></div>
+ <div style="white-space:pre-wrap">${esc(t.message)}</div>${t.replies.map(r=>`<div class="mut">» <b>${esc(r.author)}</b>: ${esc(r.text)}</div>`).join('')}
+ <div class="row"><input id="tr${t.id}" placeholder="Responder…" style="flex:1"><button class="b g" onclick="tReply(${t.id})">Responder</button>${t.status==='OPEN'?`<button class="b ok" onclick="tAct('accept',${t.id})">${t.type==='APPEAL'?'Aceptar y desbanear':'Aceptar'}</button><button class="b r" onclick="tAct('deny',${t.id})">Rechazar</button><button class="b g" onclick="tAct('close',${t.id})">Cerrar</button>`:''}</div></div>`).join('')||'<p class="mut">Nada por aquí.</p>'}
+async function tReply(id){const v=val('tr'+id);if(v&&await act('/api/ticket/reply',{id,text:v},'Respondido'))loadTickets()}
+async function tAct(a,id){if(await act('/api/ticket/'+a,{id},'Hecho'))loadTickets()}
+// bans / blocks / replays
+async function loadBans(){const l=await api('/api/bans');$('blist').innerHTML=l.map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.reason)}</td><td>${esc(b.by)}</td><td>${b.expires?new Date(b.expires).toLocaleString():'nunca'}</td><td><button class="b ok" onclick="act('/api/unban',{name:'${esc(b.name)}'},'Desbaneado').then(loadBans)">Unban</button></td></tr>`).join('')||'<tr><td class="mut">Sin bans</td></tr>'}
+async function loadBlocks(){const q=new URLSearchParams({name:val('bp'),action:val('ba'),hours:val('bh')||0,limit:200});const l=await api('/api/blocks?'+q);
+ $('blk').innerHTML=l.map(b=>`<tr><td>${Math.round((Date.now()-b.t)/60000)} min</td><td>${esc(b.player)}</td><td>${esc(b.action)}</td><td>${esc(b.detail)}</td><td class="mut">${esc(b.world)} ${b.x},${b.y},${b.z}</td></tr>`).join('')||'<tr><td class="mut">Sin resultados</td></tr>'}
+async function loadReplays(){const l=await api('/api/replays');$('rep').innerHTML=l.map(r=>`<tr><td><code>${r.id}</code></td><td>${esc(r.player)}</td><td>${esc(r.by)}</td><td>${esc(r.reason)}</td><td>${new Date(r.saved).toLocaleString()}</td></tr>`).join('')||'<tr><td class="mut">Sin replays</td></tr>'}
+// init
+(async()=>{const c=await api('/api/chatlog');c.forEach(chatLine);LOG=await api('/api/console');await loadState();await loadStats();connect();show((location.hash||'#dash').slice(1)||'dash');setInterval(loadState,30000)})();
+</script></body></html>

@@ -1,0 +1,108 @@
+# ==================== SyxCore ====================
+# Nombre de este servidor dentro de la network (se muestra en el panel)
+server-name: "hub-1"
+# Grupos a los que pertenece ESTE servidor (un rango con "servers: [lobby]" solo aplica en servidores/grupos listados)
+server-groups: []
+# Idioma por defecto de los mensajes (los jugadores pueden cambiarlo con /lang es|en)
+language: es
+debug: false
+
+
+web:
+  enabled: true
+  bind: "0.0.0.0"
+  port: 8123
+  # URL publica con la que se generan los links (ej: http://play.miserver.com:8123)
+  # Si usas HTTPS, ponlo detras de un proxy (nginx/Caddy) y escribe aqui la URL https.
+  public-url: ""
+  # Comandos que el STAFF puede ejecutar desde la consola web (el dueño puede todo)
+  staff-commands: [list, tp, gamemode, gm, say, kick, msg, vanish, mute, whitelist]
+
+network:
+  # Cambia este secreto (el mismo en todos los servidores) para activar el sync entre servidores.
+  secret: "change-me"
+  # URLs del panel de los OTROS servidores de la network, ej: ["http://10.0.0.2:8123"]
+  peers: []
+
+discord:
+  # Webhook de Discord para avisos de tickets, apelaciones y bans (opcional)
+  webhook: ""
+
+replay:
+  seconds: 30        # ventana grabada por jugador
+  sample-ticks: 2    # 1 muestra cada N ticks (2 = 10 por segundo)
+
+rollback:
+  keep-per-player: 10
+
+blocklog:
+  memory-entries: 50000
+  # Bloques que se registran al romper/colocar (nombres de Material, valido en 1.8 a 1.21)
+  blocks:
+    - DIAMOND_ORE
+    - DEEPSLATE_DIAMOND_ORE
+    - EMERALD_ORE
+    - DEEPSLATE_EMERALD_ORE
+    - GOLD_ORE
+    - DEEPSLATE_GOLD_ORE
+    - ANCIENT_DEBRIS
+    - DIAMOND_BLOCK
+    - EMERALD_BLOCK
+    - GOLD_BLOCK
+    - NETHERITE_BLOCK
+    - BEACON
+    - TNT
+    - MOB_SPAWNER
+    - SPAWNER
+    - CHEST
+    - TRAPPED_CHEST
+    - ENDER_CHEST
+    - BARREL
+    - SHULKER_BOX
+    - HOPPER
+
+messages:
+  ban: "&c&lHas sido baneado\n\n&7Razón: &f{reason}\n&7Por: &f{by}\n&7Expira: &f{expires}\n\n&7Apela en: &b{appeal}"
+
+# Mensajes de entrada/salida. mode: network (se muestran en todos los servidores) | local
+join-quit:
+  enabled: true
+  mode: network
+  join: "&8[&a+&8] {prefix}{player} &7entró a la network"
+  quit: "&8[&c-&8] {prefix}{player} &7salió de la network"
+
+chat:
+  # {prefix} y {suffix} vienen del rango. %1$s = nombre, %2$s = mensaje
+  format: "{prefix}%1$s{suffix}&7: &f%2$s"
+  filter:
+    enabled: true
+    # Palabras prohibidas (se detectan aunque escriban 4=a, 3=e, 0=o, espacios, etc). Añade las tuyas.
+    words: []
+    warn-points: 1      # puntos de warn automáticos al decir una (0 = solo bloquear)
+  spam:
+    enabled: true
+    interval-ms: 800
+
+staffchat:
+  prefix: "#"           # escribir "#mensaje" en el chat habla en el chat de staff (o usa /sc)
+
+mute:
+  blocked-commands: [msg, tell, w, whisper, r, reply, me, say, mail]
+
+warns:
+  expire-days: 30       # los puntos de warn caducan
+  # puntos:acción:duración  (acciones: mute, ban, kick)
+  escalation: ["3:mute:1h", "5:ban:1d", "8:ban:perm"]
+
+security:
+  protected-weight: 90        # rangos con peso >= esto necesitan verificación por consola
+  verify-protected: true
+  auto-blacklist-attempts: 3  # intentos de /rank, /grant, etc. sin permiso antes de baneo automático (0 = off)
+
+cheatwatch:
+  enabled: true               # alertas (NO castiga): guarda replay y avisa al staff
+  max-speed: 14.0             # bloques/s horizontales sostenidos
+
+backup:
+  hours: 6                    # backup automático cada N horas (0 = off)
+  keep: 14

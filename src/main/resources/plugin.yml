@@ -1,0 +1,82 @@
+name: SyxCore
+main: com.syxcore.SyxCore
+version: 1.0.0
+api-version: 1.13
+author: Syx
+softdepend: [PlaceholderAPI, Vault]
+description: Core de administracion All-in-One con panel web, rangos nativos, replay, inspector y tickets.
+commands:
+  syx:
+    description: Comando principal de SyxCore
+    aliases: [syxcore]
+    usage: /syx help
+  rank:
+    description: Gestion de rangos
+    usage: /rank editor
+  grant:
+    description: Dar un rango a un jugador (GUI)
+    usage: /grant <jugador>
+  ticket:
+    description: Tickets de soporte
+    usage: /ticket <mensaje>
+  report:
+    description: Reportar a un jugador (guarda un replay)
+    usage: /report <jugador> <razon>
+  replay:
+    description: Reproducir incidentes
+    usage: /replay list
+  alts:
+    description: Ver cuentas alternas
+    usage: /alts <jugador>
+  gm:
+    description: Cambiar gamemode
+    usage: /gm <0-3> [jugador]
+  mute:
+    description: Silenciar a un jugador
+    usage: /mute <jugador> [duracion] [razon]
+  unmute:
+    description: Quitar el silencio
+    usage: /unmute <jugador>
+  warn:
+    description: Dar un warn con puntos
+    usage: /warn <jugador> [puntos] <razon>
+  punishments:
+    description: Historial de sanciones
+    aliases: [history, sanctions]
+    usage: /punishments <jugador>
+  swl:
+    description: Whitelist de toda la network
+    usage: /swl on|off|add|remove|list
+  vanish:
+    description: Invisibilidad de staff
+    aliases: [v]
+    usage: /vanish
+  sc:
+    description: Chat de staff
+    aliases: [staffchat]
+    usage: /sc <mensaje>
+  security:
+    description: Estado de seguridad
+    usage: /security
+  lang:
+    description: Idioma del jugador
+    usage: /lang <es|en>
+permissions:
+  syx.admin:
+    description: Rangos, grant, reload, panel como dueno
+    default: op
+  syx.staff:
+    description: Sanciones, inspector, replay, tickets, panel como staff
+    default: op
+  syx.gm:
+    description: /gm
+    default: op
+  syx.chat.color:
+    description: Colores en el chat
+    default: op
+  syx.chat.bypass:
+    description: Ignora filtro y antispam del chat
+    default: op
+  syx.cheat.bypass:
+    description: Ignora CheatWatch
+    default: op

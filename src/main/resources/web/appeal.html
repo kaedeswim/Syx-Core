@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apelar ban</title>
+<style>
+body{margin:0;background:#0b0d12;color:#e6e9f0;font:15px/1.5 system-ui,Segoe UI,sans-serif;display:flex;justify-content:center;padding:32px 16px}
+.c{background:#141821;border:1px solid #232a38;border-radius:14px;padding:24px;width:100%;max-width:480px}
+h1{margin:0 0 4px;font-size:22px}p{color:#8b94a7;margin:0 0 16px}
+label{display:block;margin:12px 0 4px;color:#8b94a7;font-size:13px}
+input,textarea{width:100%;background:#0f131b;border:1px solid #232a38;color:#e6e9f0;border-radius:8px;padding:10px;font:inherit;box-sizing:border-box}
+textarea{min-height:140px}
+button{margin-top:16px;width:100%;background:#7c5cff;border:0;color:#fff;border-radius:8px;padding:12px;font:inherit;cursor:pointer}
+#m{margin-top:12px}.ok{color:#2ecc71}.bad{color:#ff5c6c}
+</style></head><body><div class="c">
+<h1>Apelar un ban</h1><p>Explica por qué crees que tu sanción debe revisarse. El staff recibirá tu apelación dentro del servidor.</p>
+<label>Nombre de Minecraft</label><input id="n" maxlength="16" autocomplete="off">
+<label>Mensaje</label><textarea id="msg" maxlength="1000"></textarea>
+<label>Contacto opcional (Discord)</label><input id="ct" maxlength="100">
+<button onclick="go()">Enviar apelación</button><div id="m"></div>
+</div>
+<script>
+async function go(){const m=document.getElementById('m');m.className='';m.textContent='Enviando…';
+const r=await fetch('/api/appeal',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:n.value,message:msg.value,contact:ct.value})});
+const j=await r.json().catch(()=>({}));
+if(r.ok){m.className='ok';m.textContent='Apelación #'+j.id+' enviada. Te responderemos pronto.'}else{m.className='bad';m.textContent=j.error||'Error'}}
+</script></body></html>
